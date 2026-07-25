@@ -936,6 +936,12 @@ static void new_xdg_popup (
 	void *data
 ) {
 	struct wlr_xdg_popup *xdg_popup = data;
+	/* The parent may be NULL here: a popup can be created before its parent is
+	 * assigned via another protocol (a layer-shell popup, e.g. a bar tooltip,
+	 * sets its parent through the layer surface). wlr_xdg_surface_try_from_wlr_surface
+	 * dereferences the surface immediately, so guard before calling it. */
+	if (!xdg_popup->parent)
+		return;
 	struct wlr_xdg_surface *parent =
 		wlr_xdg_surface_try_from_wlr_surface(xdg_popup->parent);
 	if (!parent || !parent->data)
