@@ -25,7 +25,7 @@ maintainer="Maxence Hamel <dev@maxencehamel.com>"
 license="GPL-3.0-or-later"
 homepage="https://github.com/l3mah/honey-wm"
 distfiles="https://github.com/l3mah/honey-wm/archive/refs/tags/v${version}.tar.gz"
-checksum=@REPLACE@
+checksum=71f5ab5561f0a438f6ba0696b64cc5db4edd5d15b4fe45dc28c55b4e79bc0386
 
 post_install() {
 	vlicense LICENSE
