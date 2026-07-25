@@ -93,6 +93,19 @@ static void output_destroy (
 	if (server->focused_output == output)
 		server->focused_output = fallback;
 
+	/* Detach layer surfaces (bar, wallpaper) from this output before freeing
+	 * it: a disconnecting monitor unmaps its layer surfaces slightly later, and
+	 * their handlers would otherwise re-arrange a freed output (crash in
+	 * honey_layer_arrange -> wlr_output_layout_get_box on the dead wlr_output).
+	 * Orphaned (output == NULL) surfaces are skipped until the client closes
+	 * them; the list link is re-inited so their own destroy stays safe. */
+	struct honey_layer_surface *layer, *ltmp;
+	wl_list_for_each_safe(layer, ltmp, &output->layer_surfaces, link) {
+		wl_list_remove(&layer->link);
+		wl_list_init(&layer->link);
+		layer->output = NULL;
+	}
+
 	struct honey_workspace *workspace, *tmp;
 	wl_list_for_each_safe(workspace, tmp, &output->workspaces, link) {
 		wl_list_remove(&workspace->link);

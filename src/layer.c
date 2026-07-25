@@ -51,6 +51,10 @@ void honey_layer_arrange (struct honey_output *output) {
 }
 
 static void layer_rearrange (struct honey_layer_surface *layer) {
+	/* Orphaned by its output being destroyed (see output.c): nothing to
+	 * arrange, and layer->output is no longer valid to dereference. */
+	if (!layer->output)
+		return;
 	honey_layer_arrange(layer->output);
 	honey_arrange(layer->server);
 }
