@@ -678,9 +678,12 @@ static void window_unmap (
  * workspace, join the window list, and arrange, so the initial configure
  * already carries the exact slot size (plus tiled states) and the first
  * buffer tiles perfectly instead of flashing at the app's own size. */
-static void window_reserve (struct honey_window *window) {
+static void window_reserve (
+	struct honey_window *window,
+	struct honey_workspace *workspace
+) {
 	struct honey_server *server = window->server;
-	window->workspace = server->focused_output->active;
+	window->workspace = workspace;
 	window->placed = true;
 	if (server->config.new_window_master)
 		wl_list_insert(&server->windows, &window->link);
@@ -688,6 +691,41 @@ static void window_reserve (struct honey_window *window) {
 		wl_list_insert(server->windows.prev, &window->link);
 	honey_window_inform_states(window);
 	honey_arrange(server);
+}
+
+/* A pre-map peek at the rules so a window is reserved on the right workspace,
+ * or not reserved as a tile at all, instead of flashing on the current
+ * workspace and shoving its tiles aside before map moves or floats it. Only
+ * app-id (set by the first commit) can match this early; title rules match on
+ * the empty string and fall through to the full apply_rules at map. *workspace
+ * is left untouched unless a workspace rule names one. */
+static void window_preplace (
+	struct honey_window *window,
+	struct honey_workspace **workspace,
+	bool *want_float
+) {
+	struct honey_server *server = window->server;
+	struct honey_rule *rule;
+	wl_list_for_each(rule, &server->rules, link) {
+		if (!rule_matches(rule, window))
+			continue;
+		switch (rule->action) {
+		case HONEY_RULE_WORKSPACE: {
+			struct honey_workspace *w;
+			if (honey_parse_ws_addr(server, rule->ws_addr, &w))
+				*workspace = w;
+			break;
+		}
+		case HONEY_RULE_FLOAT:
+			*want_float = true;
+			break;
+		case HONEY_RULE_TILE:
+			*want_float = false;
+			break;
+		default:
+			break;
+		}
+	}
 }
 
 static void window_commit (
@@ -699,8 +737,12 @@ static void window_commit (
 	 * Dialogs and float-bound windows pick their own size (0,0); tiling-bound
 	 * windows are placed now, sized by the layout before they ever draw. */
 	if (window->xdg_toplevel->base->initial_commit) {
-		if (!window_wants_floating(window) && window->server->focused_output)
-			window_reserve(window);
+		struct honey_output *output = window->server->focused_output;
+		struct honey_workspace *workspace = output ? output->active : NULL;
+		bool want_float = window_wants_floating(window);
+		window_preplace(window, &workspace, &want_float);
+		if (!want_float && workspace)
+			window_reserve(window, workspace);
 		else
 			wlr_xdg_toplevel_set_size(window->xdg_toplevel, 0, 0);
 		return;
