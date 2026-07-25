@@ -201,7 +201,13 @@ bool honey_action_run (
 	} else if (!strcmp(verb, "master-orientationcycle")) {
 		honey_action_orientation_cycle(server);
 	} else if (!strcmp(verb, "workspace")) {
-		if (arg)
+		/* "workspace DP-1:3" switches that output regardless of focus (a bar
+		 * click on a monitor's own workspace module); a bare number follows the
+		 * focused output. */
+		struct honey_workspace *ws;
+		if (arg && strchr(arg, ':') && honey_parse_ws_addr(server, arg, &ws))
+			honey_switch_workspace(ws->output, ws->number);
+		else if (arg)
 			honey_action_workspace(server, atoi(arg));
 	} else if (!strcmp(verb, "move-to-workspace")) {
 		if (arg)
