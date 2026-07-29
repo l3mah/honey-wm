@@ -404,6 +404,7 @@ struct honey_layer_surface {
 	struct wl_listener unmap;
 	struct wl_listener commit;
 	struct wl_listener destroy;
+	struct wl_listener new_popup;
 };
 
 /* --------------------------------------------------------------------- input */
@@ -648,6 +649,8 @@ void honey_action_move_to_output (
 /* layer shell */
 void honey_layer_setup (struct honey_server *server);
 void honey_layer_arrange (struct honey_output *output);
+void honey_layer_popup_create (struct honey_layer_surface *layer,
+		struct wlr_xdg_popup *xdg_popup);
 
 /* good-citizen protocol managers */
 void honey_protocols_setup (struct honey_server *server);

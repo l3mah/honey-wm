@@ -137,6 +137,7 @@ static void layer_destroy (
 	wl_list_remove(&layer->unmap.link);
 	wl_list_remove(&layer->commit.link);
 	wl_list_remove(&layer->destroy.link);
+	wl_list_remove(&layer->new_popup.link);
 	wl_list_remove(&layer->link);
 	layer_unfocus(layer);
 	free(layer);
@@ -144,6 +145,17 @@ static void layer_destroy (
 	if (output)
 		honey_layer_arrange(output);
 	honey_arrange(server);
+}
+
+/* A popup anchored on this layer surface (a bar tooltip or tray menu). honey
+ * renders it in the bar's own scene layer; window.c handles configure/unconstrain. */
+static void layer_new_popup (
+	struct wl_listener *listener,
+	void *data
+) {
+	struct honey_layer_surface *layer =
+		wl_container_of(listener, layer, new_popup);
+	honey_layer_popup_create(layer, data);
 }
 
 static void new_layer_surface (
@@ -178,6 +190,8 @@ static void new_layer_surface (
 	wl_signal_add(&layer_surface->surface->events.commit, &layer->commit);
 	layer->destroy.notify = layer_destroy;
 	wl_signal_add(&layer_surface->events.destroy, &layer->destroy);
+	layer->new_popup.notify = layer_new_popup;
+	wl_signal_add(&layer_surface->events.new_popup, &layer->new_popup);
 
 	wl_list_insert(&output->layer_surfaces, &layer->link);
 }

@@ -876,6 +876,7 @@ static void window_destroy (
  * even though the client's keyboard grab still works. */
 struct honey_popup {
 	struct wlr_xdg_popup *popup;
+	struct honey_layer_surface *layer; /* set if rooted on a layer surface (bar) */
 	struct wl_listener commit;
 	struct wl_listener destroy;
 };
@@ -902,13 +903,27 @@ static void popup_commit (
 		return;
 
 	/* Reposition the popup to fit its output (flip/slide per its positioner),
-	 * so a menu opened near an edge stays on screen instead of overflowing.
-	 * The box is the usable area in the root toplevel's surface coordinates. */
-	struct honey_window *window = popup_root_window(popup->popup);
-	if (window && window->mapped && window->workspace) {
+	 * so a menu opened near an edge stays on screen instead of overflowing. The
+	 * box is the output's usable area expressed in the anchor's surface
+	 * coordinates, whether the popup is rooted on a toplevel window or on a
+	 * layer surface (a bar tooltip or tray menu). */
+	struct wlr_scene_node *anchor = NULL;
+	struct wlr_box *usable = NULL;
+	if (popup->layer) {
+		if (popup->layer->output) {
+			anchor = &popup->layer->scene->tree->node;
+			usable = &popup->layer->output->usable;
+		}
+	} else {
+		struct honey_window *window = popup_root_window(popup->popup);
+		if (window && window->mapped && window->workspace) {
+			anchor = &window->surface_tree->node;
+			usable = &window->workspace->output->usable;
+		}
+	}
+	if (anchor && usable) {
 		int lx, ly;
-		wlr_scene_node_coords(&window->surface_tree->node, &lx, &ly);
-		struct wlr_box *usable = &window->workspace->output->usable;
+		wlr_scene_node_coords(anchor, &lx, &ly);
 		struct wlr_box box = {
 			.x = usable->x - lx,
 			.y = usable->y - ly,
@@ -931,15 +946,46 @@ static void popup_destroy (
 	free(popup);
 }
 
+/* Give a popup a scene node under parent_tree and track it. `layer` is the
+ * layer surface it is rooted on, or NULL for a toplevel-rooted popup; it steers
+ * how popup_commit unconstrains the popup to the output. */
+static void popup_create (
+	struct wlr_xdg_popup *xdg_popup,
+	struct wlr_scene_tree *parent_tree,
+	struct honey_layer_surface *layer
+) {
+	xdg_popup->base->data =
+		wlr_scene_xdg_surface_create(parent_tree, xdg_popup->base);
+
+	struct honey_popup *popup = calloc(1, sizeof *popup);
+	popup->popup = xdg_popup;
+	popup->layer = layer;
+	popup->commit.notify = popup_commit;
+	wl_signal_add(&xdg_popup->base->surface->events.commit, &popup->commit);
+	popup->destroy.notify = popup_destroy;
+	wl_signal_add(&xdg_popup->events.destroy, &popup->destroy);
+}
+
+/* A popup anchored on a layer surface (a bar tooltip or tray menu). Rooted in
+ * the layer surface's own scene tree so it draws in the same layer as the bar;
+ * unconstrained against the output in popup_commit like any other popup. */
+void honey_layer_popup_create (
+	struct honey_layer_surface *layer,
+	struct wlr_xdg_popup *xdg_popup
+) {
+	popup_create(xdg_popup, layer->scene->tree, layer);
+}
+
 static void new_xdg_popup (
 	struct wl_listener *listener,
 	void *data
 ) {
 	struct wlr_xdg_popup *xdg_popup = data;
 	/* The parent may be NULL here: a popup can be created before its parent is
-	 * assigned via another protocol (a layer-shell popup, e.g. a bar tooltip,
-	 * sets its parent through the layer surface). wlr_xdg_surface_try_from_wlr_surface
-	 * dereferences the surface immediately, so guard before calling it. */
+	 * assigned via another protocol. A layer-shell popup (a bar tooltip or tray
+	 * menu) is handled from the layer surface's own new_popup event instead;
+	 * wlr_xdg_surface_try_from_wlr_surface dereferences the surface immediately,
+	 * so guard before calling it. */
 	if (!xdg_popup->parent)
 		return;
 	struct wlr_xdg_surface *parent =
@@ -947,16 +993,7 @@ static void new_xdg_popup (
 	if (!parent || !parent->data)
 		return; /* parent scene tree unknown (e.g. a layer surface) */
 
-	struct wlr_scene_tree *parent_tree = parent->data;
-	xdg_popup->base->data =
-		wlr_scene_xdg_surface_create(parent_tree, xdg_popup->base);
-
-	struct honey_popup *popup = calloc(1, sizeof *popup);
-	popup->popup = xdg_popup;
-	popup->commit.notify = popup_commit;
-	wl_signal_add(&xdg_popup->base->surface->events.commit, &popup->commit);
-	popup->destroy.notify = popup_destroy;
-	wl_signal_add(&xdg_popup->events.destroy, &popup->destroy);
+	popup_create(xdg_popup, parent->data, NULL);
 }
 
 /* --------------------------------------------------------------- new toplevel */
