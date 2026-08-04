@@ -9,7 +9,7 @@
 # sha256 of the release tarball). The wlroots pin is `wlroots0.20-devel`; when
 # honey retargets wlroots 0.21, bump the major/minor and swap to wlroots0.21-devel.
 pkgname=honey
-version=0.20.21
+version=0.20.22
 revision=1
 build_style=gnu-makefile
 make_install_args="PREFIX=/usr"
@@ -25,7 +25,7 @@ maintainer="Maxence Hamel <dev@maxencehamel.com>"
 license="GPL-3.0-or-later"
 homepage="https://github.com/l3mah/honey-wm"
 distfiles="https://github.com/l3mah/honey-wm/archive/refs/tags/v${version}.tar.gz"
-checksum=cccc05e7b60ea081913ff666b4223fb3834bff1e40eda7a3ff848b7f0e58783f
+checksum=@REPLACE@
 
 post_install() {
 	vlicense LICENSE
