@@ -191,7 +191,9 @@ Two binaries are involved:
 
 honey sets `XDG_CURRENT_DESKTOP=honey`, `XDG_SESSION_TYPE=wayland`, and
 `DISPLAY` (once XWayland starts) for everything it spawns. Set
-`HONEY_DEBUG=1` for verbose logging to stderr. Ctrl+alt+F1 through F12
+`HONEY_DEBUG=1` for verbose logging to stderr. Set `HONEY_NO_XWAYLAND=1` to
+disable X11 support entirely (no X server is created and the `Xwayland`
+binary is not needed) for a pure-Wayland session. Ctrl+alt+F1 through F12
 switch virtual terminals, as everywhere else.
 
 ## Configuration

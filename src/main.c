@@ -243,8 +243,10 @@ int main (
 
 	/* wlroots asserts that no listeners remain on its globals at destroy;
 	 * unhook everything registered on managers that live until then. */
-	wl_list_remove(&server.xwayland_ready.link);
-	wl_list_remove(&server.new_xwayland_surface.link);
+	if (server.xwayland) { /* listeners are added only when XWayland is set up */
+		wl_list_remove(&server.xwayland_ready.link);
+		wl_list_remove(&server.new_xwayland_surface.link);
+	}
 	wl_list_remove(&server.new_layer_surface.link);
 	wl_list_remove(&server.new_output.link);
 	wl_list_remove(&server.output_manager_apply.link);

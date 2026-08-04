@@ -510,6 +510,15 @@ static void handle_ready (
 /* -------------------------------------------------------------------- setup */
 
 void honey_xwayland_setup (struct honey_server *server) {
+	/* Opt out of X11 support entirely (a pure-Wayland session): skip creating
+	 * XWayland so no X server can ever start and the Xwayland binary isn't
+	 * needed. Evaluated here rather than as a config `set` because the init
+	 * script runs after compositor setup, too late to gate this. */
+	if (getenv("HONEY_NO_XWAYLAND")) {
+		LOG("XWayland disabled (HONEY_NO_XWAYLAND set)");
+		return;
+	}
+
 	server->xwayland = wlr_xwayland_create(server->display, server->compositor,
 			true /* lazy: start on first X11 client */);
 	if (!server->xwayland) {
