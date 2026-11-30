@@ -187,6 +187,7 @@ int main (
 	server.compositor = wlr_compositor_create(server.display, 5,
 			server.renderer);
 	wlr_subcompositor_create(server.display);
+	honey_fence_setup(&server);
 	wlr_data_device_manager_create(server.display);
 
 	server.output_layout = wlr_output_layout_create(server.display);
@@ -269,6 +270,7 @@ int main (
 	wl_list_remove(&server.request_activate.link);
 	wl_list_remove(&server.new_idle_inhibitor.link);
 	wl_list_remove(&server.new_shortcuts_inhibitor.link);
+	wl_list_remove(&server.new_surface.link);
 
 	/* Tear the backend down while the display's protocol globals are still
 	 * alive: output destruction frees each output's ext-workspace handles,

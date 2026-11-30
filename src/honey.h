@@ -131,6 +131,7 @@ struct honey_server {
 	struct wlr_allocator *allocator;
 
 	struct wlr_compositor *compositor;
+	struct wl_listener new_surface; /* implicit-sync commit gating */
 	struct wlr_xwayland *xwayland;
 	struct wl_listener xwayland_ready;
 	struct wl_listener new_xwayland_surface;
@@ -654,6 +655,9 @@ void honey_layer_popup_create (struct honey_layer_surface *layer,
 
 /* good-citizen protocol managers */
 void honey_protocols_setup (struct honey_server *server);
+
+/* implicit-sync commit gating */
+void honey_fence_setup (struct honey_server *server);
 
 /* gamma / night-light */
 void honey_gamma_setup (struct honey_server *server);
